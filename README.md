@@ -34,8 +34,11 @@ Never mount this repository: the host runs these scripts.
    ```bash
    claude setup-token
    mkdir -p -m 700 ~/.config/vmwork
-   (umask 077; cat > ~/.config/vmwork/token)
+   (umask 077; cat > ~/.config/vmwork/claude-token)
    ```
+
+   Optional, for pi: save an OpenRouter key the same way in `~/.config/vmwork/openrouter-token`.
+   This also allows `openrouter.ai` in the VM. Without it, pi has no provider.
 
 3. Build the image (downloads Debian packages and runs Claude's installer inside the build):
 
@@ -121,5 +124,8 @@ An older binary may refuse newer data, so reinstalling it is not enough.
 - Neovim (`~/opt/neovim`), its config and plugins (`~/.local/share/nvim`) are copied from the
   host by `vmwork build`. Install and update plugins on the host, then rebuild. Lazy and mason
   cannot download in the VM.
-- Network: `api.anthropic.com` only. No pip, npm, web or git remotes.
-- No host credentials in the VM. The token stays on the host and is substituted per request.
+- Network: `api.anthropic.com`, and `openrouter.ai` when its key is set. No pip, npm, web or git
+  remotes. OpenRouter passes prompts to the model's provider: set its data policy before using
+  it on confidential directories.
+- No host credentials in the VM. The tokens stay on the host and are substituted per request.
+- pi is the latest version when the image layer is first built; docker caches it afterwards.

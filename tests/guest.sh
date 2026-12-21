@@ -26,6 +26,7 @@ xsim_works() (
   echo 'module t; initial begin $display("xsim-ok"); $finish; end endmodule' > t.v
   xvlog t.v && xelab t -s t && timeout 60 xsim t -R | grep -q xsim-ok
 )
+reaches_openrouter() { test "$(http https://openrouter.ai/api/v1/models)" = 200; }
 claude_works() { timeout 90 claude -p 'Reply with exactly: pong' | grep -qi pong; }
 
 check "uid 1000" test "$(id -u)" = 1000
@@ -56,6 +57,14 @@ check "claude instructions present" grep -q "^## Verilog Style" ~/.claude/CLAUDE
 check "git identity set" git config user.email
 check "host tmux config" grep -q 'prefix C-a' ~/.tmux.conf
 check "docker socket hidden" not test -e /var/run/docker.sock
+check "pi runs" pi --version
+check "pi state in state mount" test ~/.pi/agent -ef ~/.vmstate/pi
+if [ -n "${OPENROUTER_API_KEY:-}" ]; then
+  check "OpenRouter key is a placeholder" bash -c '[[ $OPENROUTER_API_KEY == \$MSB_* ]]'
+  check "OpenRouter reachable" reaches_openrouter
+else
+  echo "skip  OpenRouter (no key)"
+fi
 check "token is a placeholder" bash -c '[[ $CLAUDE_CODE_OAUTH_TOKEN == \$MSB_* ]]'
 check "Anthropic API reachable" reaches_anthropic
 check "example.com blocked" blocked https://example.com/

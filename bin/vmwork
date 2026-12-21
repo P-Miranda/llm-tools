@@ -6,7 +6,8 @@ usage='Usage: vmwork [shell|test|sync|stop|dry-run] [DIR]
        vmwork build'
 root=$(dirname "$(dirname "$(readlink -f "$0")")")
 image=llm-tools:latest
-token_file=$HOME/.config/vmwork/token
+claude_file=$HOME/.config/vmwork/claude-token
+openrouter_file=$HOME/.config/vmwork/openrouter-token
 state_root=${XDG_DATA_HOME:-$HOME/.local/share}/vmwork
 
 die() { echo "vmwork: $*" >&2; exit 1; }
@@ -33,9 +34,14 @@ create_args() {
     --mount-dir "$dir:$dir:rw,nosuid,nodev,host-perms=mirror,uid=1000,gid=1000,quota=5G"
     --mount-dir "$state:/home/agent/.vmstate:rw,nosuid,nodev,host-perms=mirror,uid=1000,gid=1000,quota=2G"
     --net-default-egress deny
-    --net-rule 'allow@api.anthropic.com:tcp:443,allow@dns'
     --tls-intercept
     --secret 'CLAUDE_CODE_OAUTH_TOKEN:headers=[Authorization]@api.anthropic.com')
+  if [ -e "$openrouter_file" ]; then
+    args+=(--net-rule 'allow@api.anthropic.com:tcp:443,allow@openrouter.ai:tcp:443,allow@dns'
+      --secret 'OPENROUTER_API_KEY:headers=[Authorization]@openrouter.ai')
+  else
+    args+=(--net-rule 'allow@api.anthropic.com:tcp:443,allow@dns')
+  fi
   while read -r src dst; do
     [[ $src == /* ]] || continue
     [ -d "$src/bin" ] || die "$src/bin not found (see $root/vm/tools)"
@@ -46,19 +52,28 @@ create_args() {
   args+=(--env "PATH=/home/agent/.local/bin:/opt/venv/bin:${path}/usr/local/bin:/usr/bin:/bin")
 }
 
-load_token() {
-  [ -s "$token_file" ] || die "missing $token_file (see README)"
-  [ "$(stat -c %a "$token_file")" = 600 ] || die "run: chmod 600 $token_file"
-  CLAUDE_CODE_OAUTH_TOKEN=$(<"$token_file")
-  export CLAUDE_CODE_OAUTH_TOKEN
+read_secret() {
+  [ -s "$1" ] || die "missing or empty $1 (see README)"
+  [ "$(stat -c %a "$1")" = 600 ] || die "run: chmod 600 $1"
+  cat -- "$1"
 }
 
-# Copies home/ into the VM. ~/.claude is a symlink into the state mount (see Dockerfile).
+load_token() {
+  [ ! -e "$HOME/.config/vmwork/token" ] || die "rename ~/.config/vmwork/token to claude-token"
+  CLAUDE_CODE_OAUTH_TOKEN=$(read_secret "$claude_file")
+  export CLAUDE_CODE_OAUTH_TOKEN
+  if [ -e "$openrouter_file" ]; then
+    OPENROUTER_API_KEY=$(read_secret "$openrouter_file")
+    export OPENROUTER_API_KEY
+  fi
+}
+
+# Copies home/ into the VM. ~/.claude and ~/.pi/agent are symlinks into the state mount.
 # Only the VM writes to the state directory: the host never follows paths the VM created.
 sync_home() {
   tar -C "$root/home" -c . | msb exec --no-tty "$name" -- bash -c '
     set -e
-    mkdir -p ~/.vmstate/claude
+    mkdir -p ~/.vmstate/claude ~/.vmstate/pi
     f=~/.vmstate/claude/.claude.json
     [ -e "$f" ] || echo "{\"hasCompletedOnboarding\":true}" > "$f"
     tar -x --keep-directory-symlink -C ~'

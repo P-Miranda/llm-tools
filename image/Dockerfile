@@ -30,6 +30,11 @@ RUN echo 'precedence ::ffff:0:0/96 100' > /etc/gai.conf
 COPY --from=nvim-bin . /opt/nvim
 RUN ln -s /opt/nvim/bin/nvim /usr/local/bin/nvim
 
+# pi: latest version when this step is first built; docker caches it afterwards.
+RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm \
+    && rm -rf /var/lib/apt/lists/* \
+    && npm install -g @mariozechner/pi-coding-agent && npm cache clean --force
+
 # Login shells reset PATH, and tmux starts login shells by default.
 RUN echo 'set -g default-command bash' > /etc/tmux.conf
 
@@ -40,8 +45,9 @@ RUN curl -fsSL https://claude.ai/install.sh | bash
 COPY --chown=agent:agent home/ /home/agent/
 COPY --chown=agent:agent --from=nvim-config . /home/agent/.config/nvim
 COPY --chown=agent:agent --from=nvim-data . /home/agent/.local/share/nvim
-# home/.claude reaches the state mount through vmwork sync.
-RUN ln -s .gitconfig.work .gitconfig && rm -rf .claude && ln -s .vmstate/claude .claude
+# home/.claude and home/.pi/agent reach the state mount through vmwork sync.
+RUN ln -s .gitconfig.work .gitconfig && rm -rf .claude .pi/agent \
+    && ln -s .vmstate/claude .claude && mkdir -p .pi && ln -s ../.vmstate/pi .pi/agent
 ENV HOME=/home/agent \
     PATH=/home/agent/.local/bin:/opt/venv/bin:/usr/local/bin:/usr/bin:/bin \
     LANG=C.UTF-8
