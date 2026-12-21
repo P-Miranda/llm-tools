@@ -9,6 +9,25 @@
     "claude-bridge/claude-haiku-4-5"
   ],
   "packages": [
-    "npm:pi-claude-bridge"
-  ]
+    "npm:pi-claude-bridge",
+    "npm:pi-subagents",
+    "npm:pi-web-access"
+  ],
+  "skills": [
+    "~/.claude/skills"
+  ],
+  "subagents": {
+    "agentOverrides": {
+      "researcher": {
+        "subagentOnlyExtensions": [
+          "/home/agent/.pi/agent/npm/node_modules/pi-web-access"
+        ]
+      },
+      "evidence-auditor": {
+        "subagentOnlyExtensions": [
+          "/home/agent/.pi/agent/npm/node_modules/pi-web-access"
+        ]
+      }
+    }
+  }
 }

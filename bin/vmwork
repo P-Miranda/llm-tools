@@ -5,12 +5,12 @@ usage='Usage: vmwork [shell|test|sync|stop|dry-run] [DIR]
        vmwork rm [--state] [DIR]
        vmwork build
 Network mode, fixed when the VM is created (change it with rm):
-       VMWORK_NET=strict|tools|open   default tools'
+       VMWORK_NET=strict|tools|open   default open'
 root=$(dirname "$(dirname "$(readlink -f "$0")")")
 image=llm-tools:latest
 claude_file=$HOME/.config/vmwork/claude-token
 openrouter_file=$HOME/.config/vmwork/openrouter-token
-net_mode=${VMWORK_NET:-tools}
+net_mode=${VMWORK_NET:-open}
 tool_hosts=(claude.ai downloads.claude.ai storage.googleapis.com
   registry.npmjs.org pi.dev github.com api.github.com codeload.github.com raw.githubusercontent.com
   objects.githubusercontent.com release-assets.githubusercontent.com)

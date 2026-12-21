@@ -38,7 +38,7 @@ Never mount this repository: the host runs these scripts.
    ```
 
    Optional, for pi: save an OpenRouter key the same way in `~/.config/vmwork/openrouter-token`.
-   This also allows `openrouter.ai` in the VM. Without it, pi has no provider.
+   This also allows `openrouter.ai` in the VM. Without it, pi still works through the `claude-bridge` provider (`pi-claude-bridge`, configured in `home/.pi/agent/settings.json`), which uses Claude Code's login.
 
 3. Build the image (downloads Debian packages and runs Claude's installer inside the build):
 
@@ -125,10 +125,12 @@ An older binary may refuse newer data, so reinstalling it is not enough.
   host by `vmwork build`. Install and update plugins on the host, then rebuild. Lazy and mason
   cannot download in the VM.
 - Network, chosen with `VMWORK_NET` when the VM is created (change it with `vmwork rm`):
-  `tools` (default) allows `api.anthropic.com`, `openrouter.ai` when its key is set, Claude
+  `open` (default) allows all egress, which pi's web tools (`pi-web-access`) need to fetch arbitrary pages.
+  `tools` allows `api.anthropic.com`, `openrouter.ai` when its key is set, Claude
   downloads, the npm registry, `pi.dev` (pi version checks) and GitHub (see `tool_hosts` in `bin/vmwork`).
-  `strict` allows only `api.anthropic.com` and `openrouter.ai`. `open` allows all egress.
+  `strict` allows only `api.anthropic.com` and `openrouter.ai`.
   Host and LAN must stay unreachable in every mode (`vmwork test`). OpenRouter passes prompts to the model's provider: set its data policy before using
   it on confidential directories.
 - No host credentials in the VM. The tokens stay on the host and are substituted per request.
 - pi (`@earendil-works/pi-coding-agent`) is the latest version when the image layer is first built; docker caches it afterwards. To update it, rebuild that layer without cache (for example `docker builder prune`, then `vmwork build`).
+- pi reads the same rules as Claude through `home/.pi/agent/AGENTS.md` (a symlink to `~/.claude/CLAUDE.md`). Pi-only instructions, such as when to delegate to `pi-subagents` agents, go in `home/.pi/agent/APPEND_SYSTEM.md`. Packages in `settings.json` (`pi-claude-bridge`, `pi-subagents`, `pi-web-access`) are installed from npm when pi starts, which needs the `tools` or `open` network mode. The `researcher` and `evidence-auditor` subagents load `pi-web-access` through `subagents.agentOverrides`, because foreground subagents don't inherit the parent's extensions.
