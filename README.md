@@ -40,6 +40,11 @@ Never mount this repository: the host runs these scripts.
    Optional, for pi: save an OpenRouter key the same way in `~/.config/vmwork/openrouter-token`.
    This also allows `openrouter.ai` in the VM. Without it, pi still works through the `claude-bridge` provider (`pi-claude-bridge`, configured in `home/.pi/agent/settings.json`), which uses Claude Code's login.
 
+   Optional, for read-only GitHub access: save a fine-grained PAT (Contents and Metadata read-only, only the
+   repositories needed, short expiry) in `~/.config/vmwork/github-pat`. This allows `github.com` in `strict` mode.
+   Inside the VM, `git clone https://github.com/OWNER/REPO.git` and `git@github.com:OWNER/REPO.git` use it
+   through the `~/.local/bin/git` wrapper. The VM only sees a placeholder.
+
 3. Build the image (downloads Debian packages and runs Claude's installer inside the build):
 
    ```bash

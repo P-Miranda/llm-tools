@@ -10,6 +10,7 @@ root=$(dirname "$(dirname "$(readlink -f "$0")")")
 image=llm-tools:latest
 claude_file=$HOME/.config/vmwork/claude-token
 openrouter_file=$HOME/.config/vmwork/openrouter-token
+github_file=$HOME/.config/vmwork/github-pat
 net_mode=${VMWORK_NET:-open}
 tool_hosts=(claude.ai downloads.claude.ai storage.googleapis.com
   registry.npmjs.org pi.dev github.com api.github.com codeload.github.com raw.githubusercontent.com
@@ -43,6 +44,7 @@ create_args() {
     --secret 'CLAUDE_CODE_OAUTH_TOKEN:headers=[Authorization]@api.anthropic.com')
   local hosts=(api.anthropic.com) rules= h
   [ ! -e "$openrouter_file" ] || hosts+=(openrouter.ai)
+  [ ! -e "$github_file" ] || hosts+=(github.com)
   case $net_mode in
     strict) ;;
     tools) hosts+=("${tool_hosts[@]}") ;;
@@ -57,6 +59,7 @@ create_args() {
     args+=(--net-rule "${rules}allow@dns")
   fi
   [ ! -e "$openrouter_file" ] || args+=(--secret 'OPENROUTER_API_KEY:headers=[Authorization]@openrouter.ai')
+  [ ! -e "$github_file" ] || args+=(--secret 'GITHUB_PAT:headers=[Authorization]@github.com')
   while read -r src dst; do
     [[ $src == /* ]] || continue
     [ -d "$src/bin" ] || die "$src/bin not found (see $root/vm/tools)"
@@ -80,6 +83,10 @@ load_token() {
   if [ -e "$openrouter_file" ]; then
     OPENROUTER_API_KEY=$(read_secret "$openrouter_file")
     export OPENROUTER_API_KEY
+  fi
+  if [ -e "$github_file" ]; then
+    GITHUB_PAT=$(read_secret "$github_file")
+    export GITHUB_PAT
   fi
 }
 
