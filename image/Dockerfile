@@ -23,6 +23,9 @@ RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir \
       matplotlib mypy==1.19.1 black==26.3.1 numpy scipy parse pyserial wavedrom
 
+# Prefer IPv4: msb accepts IPv6 connections that never get an answer when the host has no IPv6 route.
+RUN echo 'precedence ::ffff:0:0/96 100' > /etc/gai.conf
+
 # Login shells reset PATH, and tmux starts login shells by default.
 RUN echo 'set -g default-command bash' > /etc/tmux.conf
 
