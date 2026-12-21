@@ -1,5 +1,5 @@
 # Read-only tool mounts: HOST_DIR [VM_DIR]. VM_DIR defaults to HOST_DIR; its bin/ goes in PATH.
-/home/pm/opt/nvim
+/home/pm/opt/neovim 
 /home/pm/opt/verilator-v5.040
 /home/pm/opt/xezim-0.11.0
 /home/pm/opt/verible-v0.0-4013-gba3dc371
