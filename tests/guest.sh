@@ -27,6 +27,12 @@ xsim_works() (
   xvlog t.v && xelab t -s t && timeout 60 xsim t -R | grep -q xsim-ok
 )
 reaches_openrouter() { test "$(http https://openrouter.ai/api/v1/models)" = 200; }
+github_clone_works() (
+  local d
+  d=$(mktemp -d) || exit 1
+  trap 'rm -rf "$d"' EXIT
+  git clone -q --depth 1 git@github.com:P-Miranda/llm-tools.git "$d/r" && test -d "$d/r/.git"
+)
 claude_works() { timeout 90 claude -p 'Reply with exactly: pong' | grep -qi pong; }
 
 check "uid 1000" test "$(id -u)" = 1000
@@ -65,11 +71,17 @@ if [ -n "${OPENROUTER_API_KEY:-}" ]; then
 else
   echo "skip  OpenRouter (no key)"
 fi
+if [ -n "${GITHUB_PAT:-}" ]; then
+  check "GitHub PAT is a placeholder" bash -c '[[ $GITHUB_PAT == \$MSB_* ]]'
+  check "GitHub shallow clone over https" github_clone_works
+else
+  echo "skip  GitHub (no PAT)"
+fi
 check "token is a placeholder" bash -c '[[ $CLAUDE_CODE_OAUTH_TOKEN == \$MSB_* ]]'
 check "Anthropic API reachable" reaches_anthropic
 if [ "${VMWORK_NET:-open}" = strict ]; then
   check "example.com blocked" blocked https://example.com/
-  check "github.com blocked" blocked https://github.com/
+  [ -n "${GITHUB_PAT:-}" ] || check "github.com blocked" blocked https://github.com/
   check "public IP blocked" blocked https://1.1.1.1/
   check "public IP, other port blocked" not tcp 1.1.1.1 8443
 fi

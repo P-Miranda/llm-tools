@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Adds the GitHub PAT placeholder as a Bearer header: the proxy cannot substitute inside Basic auth.
+if [ -n "${GITHUB_PAT:-}" ]; then
+  exec /usr/bin/git -c "http.https://github.com/.extraHeader=Authorization: Bearer $GITHUB_PAT" "$@"
+fi
+exec /usr/bin/git "$@"
