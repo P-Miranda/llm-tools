@@ -118,7 +118,7 @@ An older binary may refuse newer data, so reinstalling it is not enough.
 
 - Agents can change or delete anything in the mounted directory. Keep a backup.
 - Review what they wrote before running it, or running git there, on the host.
-- Neovim (`~/opt/nvim`), its config and plugins (`~/.local/share/nvim`) are copied from the
+- Neovim (`~/opt/neovim`), its config and plugins (`~/.local/share/nvim`) are copied from the
   host by `vmwork build`. Install and update plugins on the host, then rebuild. Lazy and mason
   cannot download in the VM.
 - Network: `api.anthropic.com` only. No pip, npm, web or git remotes.

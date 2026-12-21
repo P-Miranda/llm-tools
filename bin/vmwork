@@ -97,7 +97,7 @@ cmd=${1:-shell}
 case $cmd in
   build)
     docker build -t "$image" -f "$root/image/Dockerfile" \
-      --build-context nvim-bin="$(readlink -f "$HOME/opt/nvim")" \
+      --build-context nvim-bin="$(readlink -f "$HOME/opt/neovim")" \
       --build-context nvim-config="$(readlink -f "$HOME/.config/nvim")" \
       --build-context nvim-data="$(readlink -f "$HOME/.local/share/nvim")" \
       "$root"
