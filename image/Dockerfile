@@ -30,9 +30,11 @@ RUN echo 'precedence ::ffff:0:0/96 100' > /etc/gai.conf
 COPY --from=nvim-bin . /opt/nvim
 RUN ln -s /opt/nvim/bin/nvim /usr/local/bin/nvim
 
-# pi: latest version when this step is first built; docker caches it afterwards.
-RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm \
-    && rm -rf /var/lib/apt/lists/* \
+# pi needs Node >=22.19 (trixie ships 20). Latest version when first built; docker caches it afterwards.
+RUN arch=$(dpkg --print-architecture | sed 's/amd64/x64/') \
+    && base=https://nodejs.org/dist/latest-v22.x \
+    && file=$(curl -fsSL $base/SHASUMS256.txt | grep -o "node-v[0-9.]*-linux-$arch.tar.xz" | head -1) \
+    && curl -fsSL $base/$file | tar -xJ -C /usr/local --strip-components=1 \
     && npm install -g @earendil-works/pi-coding-agent@latest && npm cache clean --force
 
 # Login shells reset PATH, and tmux starts login shells by default.
