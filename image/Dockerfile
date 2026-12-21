@@ -26,6 +26,10 @@ RUN python3 -m venv /opt/venv \
 # Prefer IPv4: msb accepts IPv6 connections that never get an answer when the host has no IPv6 route.
 RUN echo 'precedence ::ffff:0:0/96 100' > /etc/gai.conf
 
+# Neovim binary, config and plugins are copied from the host by vmwork build.
+COPY --from=nvim-bin . /opt/nvim
+RUN ln -s /opt/nvim/bin/nvim /usr/local/bin/nvim
+
 # Login shells reset PATH, and tmux starts login shells by default.
 RUN echo 'set -g default-command bash' > /etc/tmux.conf
 
@@ -34,6 +38,8 @@ USER agent
 WORKDIR /home/agent
 RUN curl -fsSL https://claude.ai/install.sh | bash
 COPY --chown=agent:agent home/ /home/agent/
+COPY --chown=agent:agent --from=nvim-config . /home/agent/.config/nvim
+COPY --chown=agent:agent --from=nvim-data . /home/agent/.local/share/nvim
 # home/.claude reaches the state mount through vmwork sync.
 RUN ln -s .gitconfig.work .gitconfig && rm -rf .claude && ln -s .vmstate/claude .claude
 ENV HOME=/home/agent \

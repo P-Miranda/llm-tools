@@ -14,7 +14,6 @@ Status: isolation checks pass with v0.8.2; interactive use not fully checked. Se
 | `vm/Sandboxfile` | Fixed VM settings |
 | `vm/allowed-dirs` | Directories that may be mounted, with their subdirectories |
 | `vm/tools` | Host tools mounted read-only and added to `PATH` |
-| `vm/ro-mounts` | Host directories mounted read-only (neovim config and plugins) |
 | `bin/vmwork` | Launcher |
 | `tests/guest.sh` | Isolation checks, run in the VM by `vmwork test` |
 
@@ -119,7 +118,8 @@ An older binary may refuse newer data, so reinstalling it is not enough.
 
 - Agents can change or delete anything in the mounted directory. Keep a backup.
 - Review what they wrote before running it, or running git there, on the host.
-- Neovim plugins come from the host's `~/.local/share/nvim`, read-only: install and update
-  them on the host. Lazy and mason cannot download in the VM.
+- Neovim (`~/opt/nvim`), its config and plugins (`~/.local/share/nvim`) are copied from the
+  host by `vmwork build`. Install and update plugins on the host, then rebuild. Lazy and mason
+  cannot download in the VM.
 - Network: `api.anthropic.com` only. No pip, npm, web or git remotes.
 - No host credentials in the VM. The token stays on the host and is substituted per request.
