@@ -67,7 +67,7 @@ else
 fi
 check "token is a placeholder" bash -c '[[ $CLAUDE_CODE_OAUTH_TOKEN == \$MSB_* ]]'
 check "Anthropic API reachable" reaches_anthropic
-if [ "${VMWORK_NET:-tools}" = strict ]; then
+if [ "${VMWORK_NET:-open}" = strict ]; then
   check "example.com blocked" blocked https://example.com/
   check "github.com blocked" blocked https://github.com/
   check "public IP blocked" blocked https://1.1.1.1/
