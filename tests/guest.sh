@@ -53,6 +53,7 @@ check "claude state in state mount" test -w "$CLAUDE_CONFIG_DIR/.claude.json" -a
 check "nvim config read-only" not touch ~/.config/nvim/.vmwork-probe
 check "nvim data read-only" not touch ~/.local/share/nvim/.vmwork-probe
 check "nvim starts" timeout 30 nvim --headless +qa
+check "EDITOR runs" bash -c 'command -v "$EDITOR"'
 check "claude instructions present" grep -q "^## Verilog Style" ~/.claude/CLAUDE.md
 check "git identity set" git config user.email
 check "host tmux config" grep -q 'prefix C-a' ~/.tmux.conf
