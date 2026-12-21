@@ -33,7 +33,7 @@ RUN ln -s /opt/nvim/bin/nvim /usr/local/bin/nvim
 # pi: latest version when this step is first built; docker caches it afterwards.
 RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm \
     && rm -rf /var/lib/apt/lists/* \
-    && npm install -g @mariozechner/pi-coding-agent && npm cache clean --force
+    && npm install -g @earendil-works/pi-coding-agent@latest && npm cache clean --force
 
 # Login shells reset PATH, and tmux starts login shells by default.
 RUN echo 'set -g default-command bash' > /etc/tmux.conf

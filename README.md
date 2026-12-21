@@ -131,4 +131,4 @@ An older binary may refuse newer data, so reinstalling it is not enough.
   Host and LAN must stay unreachable in every mode (`vmwork test`). OpenRouter passes prompts to the model's provider: set its data policy before using
   it on confidential directories.
 - No host credentials in the VM. The tokens stay on the host and are substituted per request.
-- pi is the latest version when the image layer is first built; docker caches it afterwards.
+- pi (`@earendil-works/pi-coding-agent`) is the latest version when the image layer is first built; docker caches it afterwards. To update it, rebuild that layer without cache (for example `docker builder prune`, then `vmwork build`).
