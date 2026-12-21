@@ -126,7 +126,7 @@ An older binary may refuse newer data, so reinstalling it is not enough.
   cannot download in the VM.
 - Network, chosen with `VMWORK_NET` when the VM is created (change it with `vmwork rm`):
   `tools` (default) allows `api.anthropic.com`, `openrouter.ai` when its key is set, Claude
-  downloads, the npm registry and GitHub (see `tool_hosts` in `bin/vmwork`).
+  downloads, the npm registry, `pi.dev` (pi version checks) and GitHub (see `tool_hosts` in `bin/vmwork`).
   `strict` allows only `api.anthropic.com` and `openrouter.ai`. `open` allows all egress.
   Host and LAN must stay unreachable in every mode (`vmwork test`). OpenRouter passes prompts to the model's provider: set its data policy before using
   it on confidential directories.
