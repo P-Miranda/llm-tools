@@ -43,13 +43,6 @@ create_args() {
     args+=(--mount-dir "$src:$dst:ro,nosuid,nodev")
     path+=$dst/bin:
   done < "$root/vm/tools"
-  while read -r src dst; do
-    [[ $src == /* ]] || continue
-    [ -n "$dst" ] || die "$src has no VM_DIR (see $root/vm/ro-mounts)"
-    src=$(readlink -f -- "$src")
-    [ -d "$src" ] || die "$src not found (see $root/vm/ro-mounts)"
-    args+=(--mount-dir "$src:$dst:ro,nosuid,nodev")
-  done < "$root/vm/ro-mounts"
   args+=(--env "PATH=/home/agent/.local/bin:/opt/venv/bin:${path}/usr/local/bin:/usr/bin:/bin")
 }
 
@@ -103,7 +96,11 @@ run_tests() {
 cmd=${1:-shell}
 case $cmd in
   build)
-    docker build -t "$image" -f "$root/image/Dockerfile" "$root"
+    docker build -t "$image" -f "$root/image/Dockerfile" \
+      --build-context nvim-bin="$(readlink -f "$HOME/opt/nvim")" \
+      --build-context nvim-config="$(readlink -f "$HOME/.config/nvim")" \
+      --build-context nvim-data="$(readlink -f "$HOME/.local/share/nvim")" \
+      "$root"
     docker save "$image" | msb load
     exit ;;
   shell|test|sync|stop|rm|dry-run) ;;

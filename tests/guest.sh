@@ -50,9 +50,7 @@ check "claude skills present" test -f ~/.claude/skills/architecture-decision-rec
 check "no claude login file" not test -e ~/.claude/.credentials.json
 check "claude config writable" test -w ~/.claude/settings.json -a -w ~/.claude/skills
 check "claude state in state mount" test -w "$CLAUDE_CONFIG_DIR/.claude.json" -a "$CLAUDE_CONFIG_DIR" -ef ~/.claude
-check "nvim config read-only" not touch ~/.config/nvim/.vmwork-probe
-check "nvim data read-only" not touch ~/.local/share/nvim/.vmwork-probe
-check "nvim starts" timeout 30 nvim --headless +qa
+check "nvim starts without messages" bash -c '[ -z "$(timeout 30 nvim --headless +qa 2>&1)" ]'
 check "EDITOR runs" bash -c 'command -v "$EDITOR"'
 check "claude instructions present" grep -q "^## Verilog Style" ~/.claude/CLAUDE.md
 check "git identity set" git config user.email
