@@ -1,0 +1,3 @@
+# Read-only mounts: HOST_DIR VM_DIR. Keep them read-only: the host runs these files.
+/home/pm/.config/nvim /home/agent/.config/nvim
+/home/pm/.local/share/nvim /home/agent/.local/share/nvim
