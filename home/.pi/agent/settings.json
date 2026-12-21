@@ -1,0 +1,14 @@
+{
+  "lastChangelogVersion": "1.10.0",
+  "theme": "gruvbox-dark-hard",
+  "enabledModels": [
+    "openrouter/z-ai/glm-5.3",
+    "openrouter/z-ai/glm-5.3-flash",
+    "claude-bridge/claude-opus-5-5",
+    "claude-bridge/claude-sonnet-5-5",
+    "claude-bridge/claude-haiku-4-5"
+  ],
+  "packages": [
+    "npm:pi-claude-bridge"
+  ]
+}
