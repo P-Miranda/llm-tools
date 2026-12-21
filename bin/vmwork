@@ -3,11 +3,17 @@ set -euo pipefail
 
 usage='Usage: vmwork [shell|test|sync|stop|dry-run] [DIR]
        vmwork rm [--state] [DIR]
-       vmwork build'
+       vmwork build
+Network mode, fixed when the VM is created (change it with rm):
+       VMWORK_NET=strict|tools|open   default tools'
 root=$(dirname "$(dirname "$(readlink -f "$0")")")
 image=llm-tools:latest
 claude_file=$HOME/.config/vmwork/claude-token
 openrouter_file=$HOME/.config/vmwork/openrouter-token
+net_mode=${VMWORK_NET:-tools}
+tool_hosts=(claude.ai downloads.claude.ai storage.googleapis.com
+  registry.npmjs.org github.com api.github.com codeload.github.com raw.githubusercontent.com
+  objects.githubusercontent.com release-assets.githubusercontent.com)
 state_root=${XDG_DATA_HOME:-$HOME/.local/share}/vmwork
 
 die() { echo "vmwork: $*" >&2; exit 1; }
@@ -33,15 +39,24 @@ create_args() {
   args=(create --file "$root/vm/Sandboxfile" --name "$name" --workdir "$dir"
     --mount-dir "$dir:$dir:rw,nosuid,nodev,host-perms=mirror,uid=1000,gid=1000,quota=5G"
     --mount-dir "$state:/home/agent/.vmstate:rw,nosuid,nodev,host-perms=mirror,uid=1000,gid=1000,quota=2G"
-    --net-default-egress deny
     --tls-intercept
     --secret 'CLAUDE_CODE_OAUTH_TOKEN:headers=[Authorization]@api.anthropic.com')
-  if [ -e "$openrouter_file" ]; then
-    args+=(--net-rule 'allow@api.anthropic.com:tcp:443,allow@openrouter.ai:tcp:443,allow@dns'
-      --secret 'OPENROUTER_API_KEY:headers=[Authorization]@openrouter.ai')
+  local hosts=(api.anthropic.com) rules= h
+  [ ! -e "$openrouter_file" ] || hosts+=(openrouter.ai)
+  case $net_mode in
+    strict) ;;
+    tools) hosts+=("${tool_hosts[@]}") ;;
+    open) ;;
+    *) die "VMWORK_NET must be strict, tools or open" ;;
+  esac
+  if [ "$net_mode" = open ]; then
+    args+=(--net-default-egress allow)
   else
-    args+=(--net-rule 'allow@api.anthropic.com:tcp:443,allow@dns')
+    args+=(--net-default-egress deny)
+    for h in "${hosts[@]}"; do rules+=allow@$h:tcp:443,; done
+    args+=(--net-rule "${rules}allow@dns")
   fi
+  [ ! -e "$openrouter_file" ] || args+=(--secret 'OPENROUTER_API_KEY:headers=[Authorization]@openrouter.ai')
   while read -r src dst; do
     [[ $src == /* ]] || continue
     [ -d "$src/bin" ] || die "$src/bin not found (see $root/vm/tools)"

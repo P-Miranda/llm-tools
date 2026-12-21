@@ -124,8 +124,11 @@ An older binary may refuse newer data, so reinstalling it is not enough.
 - Neovim (`~/opt/neovim`), its config and plugins (`~/.local/share/nvim`) are copied from the
   host by `vmwork build`. Install and update plugins on the host, then rebuild. Lazy and mason
   cannot download in the VM.
-- Network: `api.anthropic.com`, and `openrouter.ai` when its key is set. No pip, npm, web or git
-  remotes. OpenRouter passes prompts to the model's provider: set its data policy before using
+- Network, chosen with `VMWORK_NET` when the VM is created (change it with `vmwork rm`):
+  `tools` (default) allows `api.anthropic.com`, `openrouter.ai` when its key is set, Claude
+  downloads, the npm registry and GitHub (see `tool_hosts` in `bin/vmwork`).
+  `strict` allows only `api.anthropic.com` and `openrouter.ai`. `open` allows all egress.
+  Host and LAN must stay unreachable in every mode (`vmwork test`). OpenRouter passes prompts to the model's provider: set its data policy before using
   it on confidential directories.
 - No host credentials in the VM. The tokens stay on the host and are substituted per request.
 - pi is the latest version when the image layer is first built; docker caches it afterwards.

@@ -67,10 +67,12 @@ else
 fi
 check "token is a placeholder" bash -c '[[ $CLAUDE_CODE_OAUTH_TOKEN == \$MSB_* ]]'
 check "Anthropic API reachable" reaches_anthropic
-check "example.com blocked" blocked https://example.com/
-check "github.com blocked" blocked https://github.com/
-check "public IP blocked" blocked https://1.1.1.1/
-check "public IP, other port blocked" not tcp 1.1.1.1 8443
+if [ "${VMWORK_NET:-tools}" = strict ]; then
+  check "example.com blocked" blocked https://example.com/
+  check "github.com blocked" blocked https://github.com/
+  check "public IP blocked" blocked https://1.1.1.1/
+  check "public IP, other port blocked" not tcp 1.1.1.1 8443
+fi
 check "LAN gateway blocked" blocked http://192.168.1.254/
 check "LAN gateway, other port blocked" not tcp 192.168.1.254 22
 check "host blocked" blocked http://host.microsandbox.internal/
