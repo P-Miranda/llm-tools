@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage='Usage: vmwork [shell|test|stop|rm|dry-run] [DIR]
+usage='Usage: vmwork [shell|test|sync|stop|dry-run] [DIR]
+       vmwork rm [--state] [DIR]
        vmwork build'
 root=$(dirname "$(dirname "$(readlink -f "$0")")")
 image=llm-tools:latest
 token_file=$HOME/.config/vmwork/token
+state_root=${XDG_DATA_HOME:-$HOME/.local/share}/vmwork
 
 die() { echo "vmwork: $*" >&2; exit 1; }
 
@@ -29,6 +31,7 @@ create_args() {
   local src dst path=
   args=(create --file "$root/vm/Sandboxfile" --name "$name" --workdir "$dir"
     --mount-dir "$dir:$dir:rw,nosuid,nodev,host-perms=mirror,uid=1000,gid=1000,quota=5G"
+    --mount-dir "$state:/home/agent/.vmstate:rw,nosuid,nodev,host-perms=mirror,uid=1000,gid=1000,quota=2G"
     --net-default-egress deny
     --net-rule 'allow@api.anthropic.com:tcp:443,allow@dns'
     --tls-intercept
@@ -40,6 +43,13 @@ create_args() {
     args+=(--mount-dir "$src:$dst:ro,nosuid,nodev")
     path+=$dst/bin:
   done < "$root/vm/tools"
+  while read -r src dst; do
+    [[ $src == /* ]] || continue
+    [ -n "$dst" ] || die "$src has no VM_DIR (see $root/vm/ro-mounts)"
+    src=$(readlink -f -- "$src")
+    [ -d "$src" ] || die "$src not found (see $root/vm/ro-mounts)"
+    args+=(--mount-dir "$src:$dst:ro,nosuid,nodev")
+  done < "$root/vm/ro-mounts"
   args+=(--env "PATH=/home/agent/.local/bin:/opt/venv/bin:${path}/usr/local/bin:/usr/bin:/bin")
 }
 
@@ -50,6 +60,17 @@ load_token() {
   export CLAUDE_CODE_OAUTH_TOKEN
 }
 
+# Copies home/ into the VM. ~/.claude is a symlink into the state mount (see Dockerfile).
+# Only the VM writes to the state directory: the host never follows paths the VM created.
+sync_home() {
+  tar -C "$root/home" -c . | msb exec --no-tty "$name" -- bash -c '
+    set -e
+    mkdir -p ~/.vmstate/claude
+    f=~/.vmstate/claude/.claude.json
+    [ -e "$f" ] || echo "{\"hasCompletedOnboarding\":true}" > "$f"
+    tar -x --keep-directory-symlink -C ~'
+}
+
 start() {
   check_dir
   load_token
@@ -58,7 +79,9 @@ start() {
     msb ping -q "$name" >/dev/null 2>&1 || msb start "$name"
   else
     create_args
+    mkdir -p -m 700 "$state"
     msb "${args[@]}"
+    sync_home
   fi
 }
 
@@ -83,20 +106,26 @@ case $cmd in
     docker build -t "$image" -f "$root/image/Dockerfile" "$root"
     docker save "$image" | msb load
     exit ;;
-  shell|test|stop|rm|dry-run) ;;
+  shell|test|sync|stop|rm|dry-run) ;;
   *) echo "$usage" >&2; exit 1 ;;
 esac
 
+purge=
+if [ "$cmd" = rm ] && [ "${2:-}" = --state ]; then purge=1; shift; fi
 dir=$(realpath -e -- "${2:-.}")
 [ -d "$dir" ] || die "$dir is not a directory"
 slug=$(basename "$dir" | tr -cs 'A-Za-z0-9\n' '-' | tr 'A-Z' 'a-z')
 hash=$(printf %s "$dir" | sha256sum)
 name=vmwork-$slug-${hash:0:8}
+state=$state_root/$name
 
 case $cmd in
   shell)   start; exec msb exec -t -e "TERM=${TERM:-xterm-256color}" -w "$dir" "$name" -- bash ;;
   test)    start; run_tests ;;
+  sync)    start; sync_home ;;
   stop)    msb stop "$name" ;;
-  rm)      msb rm --force "$name" ;;
+  rm)
+    ! msb inspect "$name" >/dev/null 2>&1 || msb rm --force "$name"
+    [ -z "$purge" ] || rm -rf -- "$state" ;;
   dry-run) check_dir; create_args; printf '%q ' msb "${args[@]}"; echo ;;
 esac

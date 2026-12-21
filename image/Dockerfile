@@ -4,7 +4,7 @@ FROM debian:trixie
 RUN apt-get update && apt-get install -y --no-install-recommends \
       bc bison build-essential ca-certificates clang-format curl file flex gawk git jq kitty-terminfo \
       less libreoffice-calc libreoffice-draw libexpat1 libmpc3 libmpfr6 libncursesw6 \
-      librsvg2-bin libxml2-utils neovim perl poppler-utils procps python3 python3-pip \
+      librsvg2-bin libxml2-utils perl poppler-utils procps python3 python3-pip \
       python3-venv ripgrep tmux unzip xz-utils zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
@@ -29,10 +29,10 @@ RUN echo 'set -g default-command bash' > /etc/tmux.conf
 RUN useradd -m -u 1000 -s /bin/bash agent
 USER agent
 WORKDIR /home/agent
-RUN curl -fsSL https://claude.ai/install.sh | bash \
-    && echo '{"hasCompletedOnboarding":true}' > /home/agent/.claude.json
+RUN curl -fsSL https://claude.ai/install.sh | bash
 COPY --chown=agent:agent home/ /home/agent/
-RUN ln -s .gitconfig.work /home/agent/.gitconfig
+# home/.claude reaches the state mount through vmwork sync.
+RUN ln -s .gitconfig.work .gitconfig && rm -rf .claude && ln -s .vmstate/claude .claude
 ENV HOME=/home/agent \
     PATH=/home/agent/.local/bin:/opt/venv/bin:/usr/local/bin:/usr/bin:/bin \
     LANG=C.UTF-8

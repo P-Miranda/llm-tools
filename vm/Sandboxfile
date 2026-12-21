@@ -10,3 +10,4 @@ env:
   LANG: "C.UTF-8"
   NODE_EXTRA_CA_CERTS: "/.msb/tls/ca.pem"
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+  CLAUDE_CONFIG_DIR: "/home/agent/.vmstate/claude"

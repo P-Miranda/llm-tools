@@ -14,6 +14,7 @@ Status: isolation checks pass with v0.8.2; interactive use not fully checked. Se
 | `vm/Sandboxfile` | Fixed VM settings |
 | `vm/allowed-dirs` | Directories that may be mounted, with their subdirectories |
 | `vm/tools` | Host tools mounted read-only and added to `PATH` |
+| `vm/ro-mounts` | Host directories mounted read-only (neovim config and plugins) |
 | `bin/vmwork` | Launcher |
 | `tests/guest.sh` | Isolation checks, run in the VM by `vmwork test` |
 
@@ -69,18 +70,37 @@ cannot see its parent.
 |---|---|
 | `vmwork [shell] [DIR]` | Start if needed and open a shell (`DIR` defaults to the current directory) |
 | `vmwork test [DIR]` | Run the isolation checks |
+| `vmwork sync [DIR]` | Copy `home/` into the VM, without rebuilding. Files deleted from `home/` stay in the VM |
 | `vmwork stop [DIR]` | Stop; the VM disk is kept |
-| `vmwork rm [DIR]` | Delete the VM and its disk, including Claude history. `DIR` is kept |
+| `vmwork rm [DIR]` | Delete the VM and its disk. Claude history and `DIR` are kept |
+| `vmwork rm --state [DIR]` | Also delete the VM's state directory (Claude config, history, sessions) |
 | `vmwork dry-run [DIR]` | Print the `msb create` command |
 | `vmwork build` | Build and load the image |
 
-After changing the image or the settings: `vmwork rm`, then `vmwork`.
+After changing `image/Dockerfile`: `vmwork build`, `vmwork rm`, then `vmwork`. After changing
+`bin/vmwork` or `vm/`: `vmwork rm`, then `vmwork`. After changing `home/`: `vmwork sync`; new VMs
+get it when created.
 
 To add tools: packages in `image/Dockerfile` (then `vmwork build`), host directories in `vm/tools`.
 
 Claude settings and skills are edited in `home/.claude`, separately from the host's `~/.claude`.
-Apply with `vmwork build` and `vmwork rm`. Changes made inside a VM stay in that VM. Never add
+In the VM, `~/.claude` points into the state directory `~/.local/share/vmwork/NAME` on the host,
+mounted read-write, so history survives `vmwork rm`. The agent writes there: do not run or
+open its files with tools that follow symlinks. `home/.claude` is copied in when the VM is
+created and by `vmwork sync`.
+Apply with `vmwork sync`, which overwrites changes made inside the VM. Never add
 `.credentials.json`, history or sessions here.
+
+## Working on llm-tools in a VM
+
+Edit a second clone inside a mounted directory, and run `vmwork` only from the host clone. To
+bring changes to the host clone:
+
+```bash
+git remote add vm ~/Documents/Work/agents-vm/llm-tools   # once
+git fetch vm && git diff main vm/main                     # review
+git merge --ff-only vm/main
+```
 
 ## Updating microsandbox
 
@@ -99,5 +119,7 @@ An older binary may refuse newer data, so reinstalling it is not enough.
 
 - Agents can change or delete anything in the mounted directory. Keep a backup.
 - Review what they wrote before running it, or running git there, on the host.
+- Neovim plugins come from the host's `~/.local/share/nvim`, read-only: install and update
+  them on the host. Lazy and mason cannot download in the VM.
 - Network: `api.anthropic.com` only. No pip, npm, web or git remotes.
 - No host credentials in the VM. The token stays on the host and is substituted per request.
