@@ -130,7 +130,7 @@ An older binary may refuse newer data, so reinstalling it is not enough.
   host by `vmwork build`. Install and update plugins on the host, then rebuild. Lazy and mason
   cannot download in the VM.
 - Network, chosen with `VMWORK_NET` when the VM is created (change it with `vmwork rm`):
-  `open` (default) allows all egress, which pi's web tools (`pi-web-access`) need to fetch arbitrary pages.
+  `open` (default) allows all public egress (`--net public`: no LAN, host or other private ranges), which pi's web tools (`pi-web-access`) need to fetch arbitrary pages.
   `tools` allows `api.anthropic.com`, `openrouter.ai` when its key is set, Claude
   downloads, the npm registry, `pi.dev` (pi version checks) and GitHub (see `tool_hosts` in `bin/vmwork`).
   `strict` allows only `api.anthropic.com` and `openrouter.ai`.

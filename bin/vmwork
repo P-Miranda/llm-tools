@@ -52,7 +52,7 @@ create_args() {
     *) die "VMWORK_NET must be strict, tools or open" ;;
   esac
   if [ "$net_mode" = open ]; then
-    args+=(--net-default-egress allow)
+    args+=(--net public)
   else
     args+=(--net-default-egress deny)
     for h in "${hosts[@]}"; do rules+=allow@$h:tcp:443,; done
