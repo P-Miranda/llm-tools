@@ -35,7 +35,8 @@ RUN arch=$(dpkg --print-architecture | sed 's/amd64/x64/') \
     && base=https://nodejs.org/dist/latest-v22.x \
     && file=$(curl -fsSL $base/SHASUMS256.txt | grep -o "node-v[0-9.]*-linux-$arch.tar.xz" | head -1) \
     && curl -fsSL $base/$file | tar -xJ -C /usr/local --strip-components=1 \
-    && npm install -g @earendil-works/pi-coding-agent@latest && npm cache clean --force
+    && npm install -g @earendil-works/pi-coding-agent@latest && npm cache clean --force \
+    && chown -R 1000:1000 /usr/local/lib/node_modules /usr/local/bin
 
 # Login shells reset PATH, and tmux starts login shells by default.
 RUN echo 'set -g default-command bash' > /etc/tmux.conf

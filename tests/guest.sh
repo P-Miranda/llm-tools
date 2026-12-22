@@ -31,7 +31,7 @@ github_clone_works() (
   local d
   d=$(mktemp -d) || exit 1
   trap 'rm -rf "$d"' EXIT
-  git clone -q --depth 1 git@github.com:P-Miranda/llm-tools.git "$d/r" && test -d "$d/r/.git"
+  git clone -q --depth 1 https://github.com/P-Miranda/llm-tools.git "$d/r" && test -d "$d/r/.git"
 )
 claude_works() { timeout 90 claude -p 'Reply with exactly: pong' | grep -qi pong; }
 
