@@ -37,11 +37,12 @@ check_dir() {
 
 create_args() {
   local src dst path=
+  # passthrough: other hosts get the placeholder as is, instead of msb blocking the request.
   args=(create --file "$root/vm/Sandboxfile" --name "$name" --workdir "$dir"
     --mount-dir "$dir:$dir:rw,nosuid,nodev,host-perms=mirror,uid=1000,gid=1000,quota=5G"
     --mount-dir "$state:/home/agent/.vmstate:rw,nosuid,nodev,host-perms=mirror,uid=1000,gid=1000,quota=2G"
     --tls-intercept
-    --secret 'CLAUDE_CODE_OAUTH_TOKEN:headers=[Authorization]@api.anthropic.com')
+    --secret 'CLAUDE_CODE_OAUTH_TOKEN:headers=[Authorization],passthrough=[openrouter.ai,github.com]@api.anthropic.com')
   local hosts=(api.anthropic.com) rules= h
   [ ! -e "$openrouter_file" ] || hosts+=(openrouter.ai)
   [ ! -e "$github_file" ] || hosts+=(github.com)
@@ -58,8 +59,8 @@ create_args() {
     for h in "${hosts[@]}"; do rules+=allow@$h:tcp:443,; done
     args+=(--net-rule "${rules}allow@dns")
   fi
-  [ ! -e "$openrouter_file" ] || args+=(--secret 'OPENROUTER_API_KEY:headers=[Authorization]@openrouter.ai')
-  [ ! -e "$github_file" ] || args+=(--secret 'GITHUB_PAT:headers=[Authorization]@github.com')
+  [ ! -e "$openrouter_file" ] || args+=(--secret 'OPENROUTER_API_KEY:headers=[Authorization],passthrough=[api.anthropic.com,github.com]@openrouter.ai')
+  [ ! -e "$github_file" ] || args+=(--secret 'GITHUB_PAT:headers=[Authorization],passthrough=[api.anthropic.com,openrouter.ai]@github.com')
   while read -r src dst; do
     [[ $src == /* ]] || continue
     [ -d "$src/bin" ] || die "$src/bin not found (see $root/vm/tools)"
